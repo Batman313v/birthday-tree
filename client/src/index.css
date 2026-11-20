@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@import "@fontsource/varela-round/index.css";
+@import "@fontsource/nunito-sans/400.css";
+@import "@fontsource/nunito-sans/600.css";
+@import "@fontsource/nunito-sans/700.css";
+@import "@fontsource/nunito-sans/800.css";
+
+@theme {
+  --font-display: "Varela Round", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Warm neutral surface palette */
+  --color-cream: #faf7f2;
+  --color-cream-deep: #f3efe8;
+  --color-surface: #ffffff;
+  --color-ink: #1c1917;
+  --color-ink-soft: #57534e;
+  --color-ink-faint: #8a8279;
+  --color-line: #e7e2da;
+  --color-line-soft: #f0ece5;
+
+  /* Terracotta primary */
+  --color-primary: #9a3412;
+  --color-primary-deep: #7c2d12;
+  --color-primary-soft: #f9e4d8;
+  --color-primary-softer: #fdf3ec;
+
+  /* Festive green (birthdays) */
+  --color-festive: #047857;
+  --color-festive-deep: #065f46;
+  --color-festive-soft: #e2f3ec;
+
+  /* Warm amber (today / soon) */
+  --color-warn: #b45309;
+  --color-warn-soft: #fbeed7;
+
+  /* Danger */
+  --color-danger: #dc2626;
+  --color-danger-deep: #b91c1c;
+  --color-danger-soft: #fdecec;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  color-scheme: light;
+}
+
+/* Dark mode: the `dark` class is toggled on <html>. Every utility references
+   these variables, so redefining them re-themes the whole app. */
+.dark {
+  color-scheme: dark;
+
+  /* Warm neutral surface palette */
+  --color-cream: #16130f;
+  --color-cream-deep: #1e1a15;
+  --color-surface: #252019;
+  --color-ink: #f0ebe3;
+  --color-ink-soft: #c2b9ab;
+  --color-ink-faint: #8d8477;
+  --color-line: #3a332a;
+  --color-line-soft: #2b251e;
+
+  /* Terracotta primary (brightened for dark backgrounds) */
+  --color-primary: #dd7147;
+  --color-primary-deep: #ec9369;
+  --color-primary-soft: #46281b;
+  --color-primary-softer: #33211a;
+
+  /* Festive green (birthdays) */
+  --color-festive: #34d399;
+  --color-festive-deep: #8ceabd;
+  --color-festive-soft: #143528;
+
+  /* Warm amber (today / soon) */
+  --color-warn: #d97706;
+  --color-warn-soft: #3a2c13;
+
+  /* Danger */
+  --color-danger: #ef4444;
+  --color-danger-deep: #dc2626;
+  --color-danger-soft: #3b1d1d;
+}
+
+body {
+  @apply bg-cream text-ink font-sans antialiased;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1, h2, h3 {
+  @apply font-display;
+}
+
+/* Dropdowns: hide the native arrow and draw our own with room to breathe.
+   padding-right clears the chevron so text and the arrow never crowd the edge. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%238a8279'%20stroke-width='2.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1.05rem 1.05rem;
+  padding-right: 2.4rem;
+  cursor: pointer;
+}
+
+/* Visible, consistent focus */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Thin scrollbars for panels */
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 8px;
+}

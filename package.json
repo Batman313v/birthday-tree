@@ -1,0 +1,20 @@
+{
+  "name": "family-tree",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Family Tree — birthday tracker, contacts, and interactive family tree",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c yellow,cyan \"npm:dev -w server\" \"npm:dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "seed:demo": "npm run seed:demo -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
