@@ -103,6 +103,23 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface Event {
+  id: number;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:MM (24h), or null for an all-day event. */
+  time: string | null;
+  address: string | null;
+}
+
+export interface EventInput {
+  title: string;
+  date: string;
+  time: string | null;
+  address: string | null;
+}
+
 export interface PersonInput {
   name: string;
   number: number | null;

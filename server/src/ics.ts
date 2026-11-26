@@ -1,15 +1,26 @@
-import type { PersonRow } from "./people.js";
 import { parseBirthDate } from "./dates.js";
 
 function icsEscape(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
+/** A one-off family event (from the events table). */
+export interface IcsEvent {
+  id: number;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:MM (24h); null = all-day event. */
+  time: string | null;
+  address: string | null;
+}
+
 /**
- * Build an ICS file with one yearly recurring all-day event per person.
- * Works as a subscription feed in Google and Apple Calendar.
+ * Build an ICS file with one yearly recurring all-day event per person with a
+ * birth date, plus any one-off events. Works as a subscription feed in Google
+ * and Apple Calendar.
  */
-export function buildIcs(people: Person[], title: string): string {
+export function buildIcs(people: Person[], title: string, events: IcsEvent[] = []): string {
   const now = new Date();
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const lines: string[] = [
@@ -34,6 +45,24 @@ export function buildIcs(people: Person[], title: string): string {
       `DESCRIPTION:${icsEscape(birthdaySummary(p))}`,
       "END:VEVENT",
     );
+  }
+  for (const ev of events) {
+    const [y, m, d] = ev.date.split("-");
+    const evLines: string[] = [
+      "BEGIN:VEVENT",
+      `UID:family-event-${ev.id}@family-tree`,
+      `DTSTAMP:${stamp}`,
+      ev.time
+        ? `DTSTART:${y}${m}${d}T${ev.time.replace(":", "")}00`
+        : `DTSTART;VALUE=DATE:${y}${m}${d}`,
+      `SUMMARY:${icsEscape(ev.title)}`,
+    ];
+    if (ev.address) {
+      evLines.push(`DESCRIPTION:${icsEscape(ev.address)}`);
+      evLines.push(`LOCATION:${icsEscape(ev.address)}`);
+    }
+    evLines.push("END:VEVENT");
+    lines.push(...evLines);
   }
   lines.push("END:VCALENDAR");
   // ICS requires CRLF line endings.

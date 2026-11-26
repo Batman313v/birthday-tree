@@ -8,6 +8,7 @@ import { PeoplePage } from "./pages/PeoplePage";
 import { PersonPage } from "./pages/PersonPage";
 import { TreePage } from "./pages/TreePage";
 import { CalendarPage } from "./pages/CalendarPage";
+import { EventsPage } from "./pages/EventsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AdminPage } from "./pages/AdminPage";
@@ -37,6 +38,7 @@ export function App() {
         <Route path="/people/:id" element={<PersonPage />} />
         <Route path="/tree" element={<TreePage />} />
         <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/events" element={isAdmin ? <EventsPage /> : <Navigate to="/" replace />} />
         <Route path="/stats" element={<StatsPage />} />
         <Route path="/settings" element={isAdmin ? <SettingsPage /> : <Navigate to="/" replace />} />
         <Route path="/admins" element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />} />

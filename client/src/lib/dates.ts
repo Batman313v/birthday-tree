@@ -82,6 +82,14 @@ export function monthShort(iso: string): string {
   return MONTHS_SHORT[Number(iso.slice(5, 7)) - 1];
 }
 
+/** "19:00" → "7:00 PM". */
+export function formatTime(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m ?? 0).padStart(2, "0")} ${suffix}`;
+}
+
 /** "Today" / "Tomorrow" / "in 5 days" */
 export function daysUntilLabel(days: number): string {
   if (days === 0) return "Today";

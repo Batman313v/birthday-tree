@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, CalendarPlus, Download, Link2, ChevronDown, Cake, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarPlus, Download, Link2, ChevronDown, CalendarDays, Printer } from "lucide-react";
 import { api } from "../api/client";
-import type { Person } from "../api/types";
+import type { Event, Person } from "../api/types";
 import { useAuth } from "../state/AuthContext";
 import { useMenuAlign } from "../lib/useMenuAlign";
 import { Avatar } from "../components/Avatar";
 import { EmptyState } from "../components/EmptyState";
 import { useToast } from "../components/Toast";
-import { ageOn, formatBirthDate, parseBirthDate, turnsLabel } from "../lib/dates";
+import { ageOn, formatTime, parseBirthDate, turnsLabel } from "../lib/dates";
 import { printList } from "../lib/print";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -35,6 +35,7 @@ export function CalendarPage() {
   const { me } = useAuth();
   const { toast } = useToast();
   const people = useQuery({ queryKey: ["people", "all"], queryFn: () => api.people() });
+  const events = useQuery({ queryKey: ["events"], queryFn: () => api.events() });
 
   const now = new Date();
   const [view, setView] = useState({ year: now.getFullYear(), month: now.getMonth() });
@@ -84,17 +85,62 @@ export function CalendarPage() {
     return out;
   }, [view]);
 
-  const monthBirthdays = useMemo(() => {
-    const items: Array<{ person: Person; day: number; age: number | null }> = [];
+  // One-off events grouped by their full date (YYYY-MM-DD).
+  const eventsByDate = useMemo(() => {
+    const map = new Map<string, Event[]>();
+    for (const ev of events.data ?? []) {
+      if (!map.has(ev.date)) map.set(ev.date, []);
+      map.get(ev.date)!.push(ev);
+    }
+    for (const list of map.values()) list.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+    return map;
+  }, [events.data]);
+
+  // Everything in the viewed month — birthdays and events, in day order.
+  const monthItems = useMemo(() => {
+    const items: Array<{
+      kind: "birthday" | "event";
+      day: number;
+      title: string;
+      sub: string;
+      person: Person | null;
+      number: number | null;
+      time: string | null;
+      address: string | null;
+    }> = [];
     for (const p of withBirthdays) {
       const { month, day } = parseBirthDate(p.birthDate);
       if (month !== view.month + 1 || !day) continue;
       const age = ageOn(p.birthDate, new Date(view.year, view.month, day));
-      items.push({ person: p, day, age });
+      items.push({
+        kind: "birthday",
+        day,
+        title: p.name,
+        sub: "Day " + day + (age !== null ? " · " + turnsLabel(age) : ""),
+        person: p,
+        number: p.number,
+        time: null,
+        address: null,
+      });
     }
-    items.sort((a, b) => a.day - b.day || a.person.name.localeCompare(b.person.name));
+    for (const ev of events.data ?? []) {
+      const y = Number(ev.date.slice(0, 4));
+      const m = Number(ev.date.slice(5, 7));
+      if (y !== view.year || m !== view.month + 1) continue;
+      items.push({
+        kind: "event",
+        day: Number(ev.date.slice(8, 10)),
+        title: ev.title,
+        sub: "Day " + ev.date.slice(8, 10) + (ev.time ? " · " + formatTime(ev.time) : " · All day"),
+        person: null,
+        number: null,
+        time: ev.time,
+        address: ev.address,
+      });
+    }
+    items.sort((a, b) => a.day - b.day || (a.time ?? "").localeCompare(b.time ?? ""));
     return items;
-  }, [withBirthdays, view]);
+  }, [withBirthdays, events.data, view]);
 
   const monthLabel = new Date(view.year, view.month, 1).toLocaleString("en-US", {
     month: "long",
@@ -121,7 +167,7 @@ export function CalendarPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "family-birthdays.ics";
+      a.download = "family-calendar.ics";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -147,12 +193,12 @@ export function CalendarPage() {
   };
 
   const printMonth = () => {
-    if (monthBirthdays.length === 0) return;
+    if (monthItems.length === 0) return;
     printList(
-      `Birthdays — ${monthLabel}`,
-      monthBirthdays.map(({ person, age }) => ({
-        heading: person.name,
-        sub: `${formatBirthDate(person.birthDate)} · ${turnsLabel(age)}`,
+      "Calendar — " + monthLabel,
+      monthItems.map((it) => ({
+        heading: it.title,
+        sub: it.sub + (it.kind === "event" && it.address ? " · " + it.address : ""),
       })),
     );
   };
@@ -163,9 +209,9 @@ export function CalendarPage() {
         <div>
           <h1 className="text-2xl font-bold">Calendar</h1>
           <p className="text-sm font-semibold text-ink-faint">
-            {monthBirthdays.length === 0
-              ? "No birthdays this month"
-              : `${monthBirthdays.length} birthday${monthBirthdays.length === 1 ? "" : "s"} in ${monthLabel}`}
+            {monthItems.length === 0
+              ? "No birthdays or events this month"
+              : monthItems.length + " " + (monthItems.length === 1 ? "item" : "items") + " in " + monthLabel}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -250,7 +296,14 @@ export function CalendarPage() {
               if (!cell.inMonth || cell.day === null) {
                 return <div key={i} className="min-h-20 border-b border-r border-line-soft bg-cream/40" />;
               }
-              const list = byDay.get(`${view.month + 1}-${cell.day}`) ?? [];
+              const birthdayList = byDay.get((view.month + 1) + "-" + cell.day) ?? [];
+              const eventList = eventsByDate.get(
+                view.year + "-" + String(view.month + 1).padStart(2, "0") + "-" + String(cell.day).padStart(2, "0"),
+              ) ?? [];
+              const chips = [
+                ...birthdayList.map((b) => ({ kind: "b" as const, key: "b" + b.id, label: b.name, id: b.id })),
+                ...eventList.map((e) => ({ kind: "e" as const, key: "e" + e.id, label: e.title, id: e.id })),
+              ];
               const today = isToday(cell.day);
               return (
                 <div
@@ -269,18 +322,28 @@ export function CalendarPage() {
                     </span>
                   </div>
                   <div className="mt-1 space-y-1">
-                    {list.slice(0, 3).map((p) => (
-                      <Link
-                        key={p.id}
-                        to={`/people/${p.id}`}
-                        className="block truncate rounded-md bg-festive-soft px-1.5 py-0.5 text-xs font-bold text-festive-deep transition hover:bg-festive hover:text-white"
-                        title={p.name}
-                      >
-                        {p.name}
-                      </Link>
-                    ))}
-                    {list.length > 3 && (
-                      <div className="px-1.5 text-xs font-extrabold text-ink-faint">+{list.length - 3} more</div>
+                    {chips.slice(0, 3).map((c) =>
+                      c.kind === "b" ? (
+                        <Link
+                          key={c.key}
+                          to={"/people/" + c.id}
+                          className="block truncate rounded-md bg-festive-soft px-1.5 py-0.5 text-xs font-bold text-festive-deep transition hover:bg-festive hover:text-white"
+                          title={c.label}
+                        >
+                          {c.label}
+                        </Link>
+                      ) : (
+                        <div
+                          key={c.key}
+                          className="block truncate rounded-md bg-primary-soft px-1.5 py-0.5 text-xs font-bold text-primary-deep"
+                          title={c.label}
+                        >
+                          {c.label}
+                        </div>
+                      ),
+                    )}
+                    {chips.length > 3 && (
+                      <div className="px-1.5 text-xs font-extrabold text-ink-faint">+{chips.length - 3} more</div>
                     )}
                   </div>
                 </div>
@@ -295,53 +358,67 @@ export function CalendarPage() {
           style={{ height: calH > 0 ? calH : undefined, maxHeight: calH > 0 ? undefined : 560 }}
         >
           <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3">
-            <Cake size={17} className="text-festive" />
+            <CalendarDays size={17} className="text-primary" />
             <h2 className="min-w-0 truncate text-sm font-extrabold uppercase tracking-wide text-ink-faint">
-              Birthdays in {monthLabel}
+              {monthLabel}
             </h2>
             <span className="shrink-0 rounded-md bg-cream-deep px-1.5 py-0.5 text-xs font-extrabold text-ink-faint">
-              {monthBirthdays.length}
+              {monthItems.length}
             </span>
             <button
               onClick={printMonth}
-              disabled={monthBirthdays.length === 0}
-              aria-label="Print birthdays"
-              title="Print this month's birthdays"
+              disabled={monthItems.length === 0}
+              aria-label="Print calendar"
+              title="Print this month's calendar"
               className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-soft transition hover:border-primary/40 hover:text-primary-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Printer size={18} />
             </button>
           </div>
-          {monthBirthdays.length === 0 ? (
+          {monthItems.length === 0 ? (
             <div className="p-4">
               <EmptyState
-                icon={<Cake size={20} />}
+                icon={<CalendarDays size={20} />}
                 title="Nothing this month"
-                hint="Nobody has a birthday in this month."
+                hint="No birthdays or events in this month."
               />
             </div>
           ) : (
             <ul className="min-h-0 flex-1 divide-y divide-line-soft overflow-y-auto">
-              {monthBirthdays.map(({ person, day, age }) => (
-                <li key={person.id}>
-                  <Link
-                    to={`/people/${person.id}`}
-                    className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-cream"
-                  >
-                    <Avatar name={person.name} photo={person.photo} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-bold">{person.name}</div>
-                      <div className="text-xs font-semibold text-ink-faint">
-                        Day {day}
-                        {age !== null && ` · ${turnsLabel(age)}`}
+              {monthItems.map((it) => (
+                <li key={it.kind + "-" + (it.person ? it.person.id : 0)}>
+                  {it.kind === "birthday" && it.person ? (
+                    <Link
+                      to={"/people/" + it.person.id}
+                      className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-cream"
+                    >
+                      <Avatar name={it.person.name} photo={it.person.photo} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-bold">{it.person.name}</div>
+                        <div className="text-xs font-semibold text-ink-faint">{it.sub}</div>
+                      </div>
+                      {it.number != null && (
+                        <span className="shrink-0 rounded-md bg-cream-deep px-1.5 py-0.5 text-xs font-extrabold text-ink-faint">
+                          {"#" + it.number}
+                        </span>
+                      )}
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-3 px-4 py-2.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                        <CalendarDays size={16} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-bold">{it.title}</div>
+                        <div className="text-xs font-semibold text-ink-faint">{it.sub}</div>
+                        {it.address && (
+                          <div className="truncate text-xs font-semibold text-ink-faint">
+                            {" · " + it.address}
+                          </div>
+                        )}
                       </div>
                     </div>
-                    {person.number != null && (
-                      <span className="shrink-0 rounded-md bg-cream-deep px-1.5 py-0.5 text-xs font-extrabold text-ink-faint">
-                        #{person.number}
-                      </span>
-                    )}
-                  </Link>
+                  )}
                 </li>
               ))}
             </ul>

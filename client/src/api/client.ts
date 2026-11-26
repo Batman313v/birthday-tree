@@ -1,6 +1,8 @@
 import type {
   AdminUser,
   BirthdaysResponse,
+  Event,
+  EventInput,
   Me,
   Person,
   PersonDetail,
@@ -80,6 +82,11 @@ export const api = {
 
   tree: () => request<TreeData>("/api/people/tree"),
   birthdays: (days = 90) => request<BirthdaysResponse>(`/api/people/birthdays?days=${days}`),
+
+  events: () => request<Event[]>("/api/events"),
+  createEvent: (input: EventInput) => request<Event>("/api/events", json("POST", input)),
+  updateEvent: (id: number, input: EventInput) => request<Event>(`/api/events/${id}`, json("PUT", input)),
+  deleteEvent: (id: number) => request<{ ok: true }>(`/api/events/${id}`, { method: "DELETE" }),
 
   settings: () => request<Settings>("/api/settings"),
   updateSettings: (input: Partial<{ appName: string; rootPersonId: number | null }>) =>

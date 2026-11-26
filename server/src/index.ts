@@ -9,6 +9,7 @@ import { HttpError } from "./people.js";
 import { authRouter, COOKIE_NAME } from "./routes/auth.js";
 import { loadSession } from "./routes/middleware.js";
 import { peopleRouter } from "./routes/people.js";
+import { eventsRouter } from "./routes/events.js";
 import { icsRouter } from "./routes/ics.js";
 import { settingsRouter } from "./routes/settings.js";
 import { adminsRouter } from "./routes/admins.js";
@@ -23,6 +24,7 @@ app.use(loadSession);
 
 app.use("/api/auth", authRouter());
 app.use("/api/people", peopleRouter());
+app.use("/api/events", eventsRouter());
 app.use("/api/ics", icsRouter());
 app.use("/api/settings", settingsRouter());
 app.use("/api/admins", adminsRouter());

@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { getAllPeople, getPerson } from "../people.js";
+import { getEvents } from "../events.js";
 import { buildIcs } from "../ics.js";
 import { getSetting } from "../db.js";
 import { parseId, requireAuth } from "./middleware.js";
@@ -10,14 +11,15 @@ export function icsRouter(): Router {
 
   const appName = () => getSetting("app_name") ?? "Family Tree";
 
-  /** All-family birthday feed (subscription). Deceased people are excluded. */
+  /** All-family feed: recurring birthdays plus one-off events (subscription). */
   router.get("/all.ics", (req: Request, res: Response) => {
     const people = getAllPeople().filter((p) => p.birth_date && !p.is_deceased);
     res.setHeader("Content-Type", "text/calendar; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache");
     res.send(buildIcs(
       people.map((p) => ({ id: p.id, name: p.name, number: p.number, birthDate: p.birth_date })),
-      `${appName()} birthdays`,
+      `${appName()} — birthdays & events`,
+      getEvents(),
     ));
   });
 
