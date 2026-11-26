@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../state/AuthContext";
 import { Avatar } from "./Avatar";
+import { InstallPrompt } from "./InstallPrompt";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
@@ -186,6 +187,8 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
+
+      <InstallPrompt />
     </div>
   );
 }
