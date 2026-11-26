@@ -33,8 +33,8 @@ Login is rate-limited (20 attempts / 15 min / IP).
 - **Calendar sync** — ICS subscription feeds that work with Google Calendar and
   Apple/iOS Calendar (all-family feed or per-person feed).
 - **Photos** — per-person photo upload (JPEG/PNG/WebP, max 5 MB).
-- **PWA** — installable on phones ("Add to Home Screen") and desktop; works offline
-  for the app shell.
+- **PWA** — installable on phones and desktop (in-app install prompt after sign-in);
+  works offline for the app shell.
 
 ## Quick start (Docker)
 
@@ -134,3 +134,7 @@ data/     runtime data (gitignored): family.db, photos/
   an in-law or step label (gendered when the first name implies a gender).
   People with no recorded parents appear in generation 1, and a spouse is pulled
   onto their partner's generation row.
+- Notifications for birthdays and events come through the ICS calendar feed, via
+  the phone's own calendar app (native, zero extra battery). Web notifications
+  were intentionally not added: background sync is throttled and unavailable on
+  iOS, and Web Push would require an external service.
