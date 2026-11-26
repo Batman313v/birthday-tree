@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DateField } from "../components/DateField";
 import { EmptyState } from "../components/EmptyState";
 import { Modal } from "../components/Modal";
+import { useAuth } from "../state/AuthContext";
 
 const inputCls =
   "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold placeholder:font-normal placeholder:text-ink-faint focus:border-primary/50";
@@ -21,6 +22,7 @@ function formatEventDate(iso: string): string {
 
 export function EventsPage() {
   const { toast } = useToast();
+  const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const events = useQuery({ queryKey: ["events"], queryFn: () => api.events() });
 
@@ -54,20 +56,22 @@ export function EventsPage() {
             Family events shown on the calendar and in your calendar feed.
           </p>
         </div>
-        <button
-          onClick={() => setAdding(true)}
-          className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep"
-        >
-          <Plus size={17} />
-          Add event
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setAdding(true)}
+            className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep"
+          >
+            <Plus size={17} />
+            Add event
+          </button>
+        )}
       </div>
 
       {upcoming.length === 0 && past.length === 0 ? (
         <EmptyState
           icon={<CalendarDays size={20} />}
           title="No events yet"
-          hint="Add an event — it will show on the calendar and sync to your calendar feed."
+          hint={isAdmin ? "Add an event — it will show on the calendar and sync to your calendar feed." : "No family events have been added yet."}
         />
       ) : (
         <div className="space-y-6">
@@ -153,6 +157,7 @@ function EventRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { isAdmin } = useAuth();
   return (
     <li
       className={"flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 " + (past ? "opacity-70" : "")}
@@ -173,20 +178,24 @@ function EventRow({
           </div>
         )}
       </div>
-      <button
-        onClick={onEdit}
-        aria-label={"Edit " + event.title}
-        className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-faint transition hover:bg-cream hover:text-ink"
-      >
-        <Pencil size={17} />
-      </button>
-      <button
-        onClick={onDelete}
-        aria-label={"Delete " + event.title}
-        className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-faint transition hover:bg-danger-soft hover:text-danger"
-      >
-        <Trash2 size={17} />
-      </button>
+      {isAdmin && (
+        <button
+          onClick={onEdit}
+          aria-label={"Edit " + event.title}
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-faint transition hover:bg-cream hover:text-ink"
+        >
+          <Pencil size={17} />
+        </button>
+      )}
+      {isAdmin && (
+        <button
+          onClick={onDelete}
+          aria-label={"Delete " + event.title}
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-faint transition hover:bg-danger-soft hover:text-danger"
+        >
+          <Trash2 size={17} />
+        </button>
+      )}
     </li>
   );
 }

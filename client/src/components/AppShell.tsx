@@ -32,7 +32,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/people", label: "People", icon: Users },
   { to: "/tree", label: "Family Tree", icon: Network },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/events", label: "Events", icon: CalendarPlus, adminOnly: true },
+  { to: "/events", label: "Events", icon: CalendarPlus },
   { to: "/stats", label: "Stats", icon: BarChart3 },
   { to: "/settings", label: "Settings", icon: Settings, adminOnly: true },
   { to: "/admins", label: "Admins", icon: ShieldCheck, adminOnly: true },

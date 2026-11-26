@@ -38,7 +38,7 @@ export function App() {
         <Route path="/people/:id" element={<PersonPage />} />
         <Route path="/tree" element={<TreePage />} />
         <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/events" element={isAdmin ? <EventsPage /> : <Navigate to="/" replace />} />
+        <Route path="/events" element={<EventsPage />} />
         <Route path="/stats" element={<StatsPage />} />
         <Route path="/settings" element={isAdmin ? <SettingsPage /> : <Navigate to="/" replace />} />
         <Route path="/admins" element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />} />
