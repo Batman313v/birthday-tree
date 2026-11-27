@@ -15,7 +15,6 @@ import {
   getSpousesOf,
   getNextNumber,
   getAllPeople,
-  photoFilePath,
   removeParent,
   removeSpouse,
   toApi,
@@ -245,22 +244,6 @@ export function peopleRouter(): Router {
     }
   });
 
-  /* ---------------------------------- photos ---------------------------------- */
-
-  router.get("/photos/:id", (req: Request, res: Response) => {
-    const id = parseId(req.params.id);
-    const file = id !== null ? photoFilePath(id) : null;
-    if (!file) {
-      res.status(404).json({ error: "No photo." });
-      return;
-    }
-    const ext = file.split(".").pop()!;
-    const types: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
-    res.setHeader("Content-Type", types[ext] ?? "application/octet-stream");
-    res.setHeader("Cache-Control", "private, max-age=86400");
-    res.sendFile(file);
-  });
-
   /* ------------------------------- tree + birthdays ------------------------------- */
 
   router.get("/tree", (req: Request, res: Response) => {
@@ -307,7 +290,7 @@ export function peopleRouter(): Router {
   });
 
   /* ---------------------------------- detail ----------------------------------
-   * Registered last so static routes above (/tree, /birthdays, /photos) win.
+   * Registered last so static routes above (/tree, /birthdays) win.
    */
 
   router.get("/:id", (req: Request, res: Response) => {

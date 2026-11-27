@@ -315,6 +315,33 @@ let createdId = null;
   await req(`/api/people/${c2.json.id}`, { method: "DELETE", cookie: adminCookie });
 }
 
+// --- photo upload + serve round-trip (self-cleaning) ---
+{
+  const c = await req("/api/people", { method: "POST", cookie: adminCookie, body: { name: "Photo Test" } });
+  const photoId = c.json.id;
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSOAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+  const none = await req(`/api/photos/${photoId}`);
+  check("no photo yet -> 404 json", none.status === 404 && none.json?.error === "No photo.", `got ${none.status}`);
+
+  const up = await req(`/api/people/${photoId}/photo`, { method: "POST", cookie: adminCookie, body: { dataBase64: png, mimeType: "image/png" } });
+  check("upload photo -> 200", up.status === 200 && up.json?.photo === `/api/photos/${photoId}`, `got ${up.status} ${up.json?.error ?? ""}`);
+
+  const get = await fetch(BASE + `/api/photos/${photoId}`);
+  const buf = Buffer.from(await get.arrayBuffer());
+  check("photo served at /api/photos/<id>", get.status === 200 && (get.headers.get("content-type") ?? "").includes("image/png") && buf.length === Buffer.from(png, "base64").length, `status ${get.status} type ${get.headers.get("content-type")} len ${buf.length}`);
+
+  const det = await req(`/api/people/${photoId}`, { cookie: adminCookie });
+  check("detail photo field", det.json?.photo === `/api/photos/${photoId}`, JSON.stringify(det.json?.photo));
+
+  const del = await req(`/api/people/${photoId}/photo`, { method: "DELETE", cookie: adminCookie });
+  check("delete photo -> 200", del.status === 200, `got ${del.status}`);
+  const after = await req(`/api/photos/${photoId}`);
+  check("photo gone -> 404", after.status === 404, `got ${after.status}`);
+
+  await req(`/api/people/${photoId}`, { method: "DELETE", cookie: adminCookie });
+}
+
 // --- shared numbers ---
 {
   const c = await req("/api/people", { method: "POST", cookie: adminCookie, body: { name: "Number Share", number: ruth.number } });
