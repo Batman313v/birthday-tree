@@ -22,8 +22,10 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ContactActions } from "../components/ContactActions";
 import { EmptyState } from "../components/EmptyState";
 import { Modal } from "../components/Modal";
+import { NotesText } from "../components/NotesText";
 import { PersonForm } from "../components/PersonForm";
 import { useToast } from "../components/Toast";
+import { nextBirthdayOf } from "../lib/birthday";
 import { daysUntilLabel, formatBirthDate, turnsLabel } from "../lib/dates";
 
 function RelationChip({ label }: { label: string }) {
@@ -110,7 +112,8 @@ export function PersonPage() {
     );
   }
 
-  const nb = person.nextBirthday;
+  // Computed client-side in the viewer's own time zone, not the server's.
+  const nb = person.deceased ? null : nextBirthdayOf(person.birthDate);
   const isViewer = me?.role === "guest" && me.person?.id === person.id;
 
   return (
@@ -266,7 +269,7 @@ export function PersonPage() {
             <StickyNote size={17} className="text-ink-faint" />
             Notes
           </h2>
-          <p className="whitespace-pre-wrap text-sm font-semibold leading-relaxed text-ink-soft">{person.notes}</p>
+          <NotesText text={person.notes} className="text-sm font-semibold leading-relaxed text-ink-soft" />
         </section>
       )}
 

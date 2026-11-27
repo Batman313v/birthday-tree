@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Cake, CalendarDays, Plus, Users } from "lucide-react";
@@ -9,7 +9,8 @@ import { Avatar } from "../components/Avatar";
 import { EmptyState } from "../components/EmptyState";
 import { PersonForm } from "../components/PersonForm";
 import { Modal } from "../components/Modal";
-import { daysUntilLabel, formatShortDate, turnsLabel } from "../lib/dates";
+import { nextBirthdayOf } from "../lib/birthday";
+import { daysUntilLabel, formatBirthDate, formatShortDate, turnsLabel } from "../lib/dates";
 
 function BirthdayRow({ item, showDate = true }: { item: BirthdayItem; showDate?: boolean }) {
   const { person } = item;
@@ -54,9 +55,30 @@ export function DashboardPage() {
   const { isAdmin } = useAuth();
   const [adding, setAdding] = useState(false);
   const [range, setRange] = useState(60);
-  const birthdays = useQuery({ queryKey: ["birthdays", range], queryFn: () => api.birthdays(range) });
+  const birthdays = useQuery({ queryKey: ["birthdays"], queryFn: () => api.birthdays() });
 
-  const upcoming = birthdays.data?.upcoming ?? [];
+  // "Today" / "upcoming" is computed here, in the viewer's own time zone: the
+  // server only knows which people have birthdays, not whose day it is.
+  const items = useMemo<BirthdayItem[]>(() => {
+    if (!birthdays.data) return [];
+    const out: BirthdayItem[] = [];
+    for (const person of birthdays.data.people) {
+      const nb = nextBirthdayOf(person.birthDate);
+      if (!nb || nb.daysUntil > range) continue;
+      out.push({
+        person,
+        daysUntil: nb.daysUntil,
+        age: nb.age,
+        date: nb.date,
+        label: formatBirthDate(person.birthDate),
+      });
+    }
+    out.sort((a, b) => a.daysUntil - b.daysUntil || a.person.name.localeCompare(b.person.name));
+    return out;
+  }, [birthdays.data, range]);
+
+  const today = items.filter((i) => i.daysUntil === 0);
+  const upcoming = items.filter((i) => i.daysUntil > 0);
   const groups = new Map<string, BirthdayItem[]>();
   for (const item of upcoming) {
     const key = item.date.slice(0, 7); // YYYY-MM
@@ -70,7 +92,7 @@ export function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold">Birthdays</h1>
           <p className="text-sm font-semibold text-ink-faint">
-            {birthdays.data ? `${birthdays.data.today.length + upcoming.length} upcoming in ${range} days` : "Loading…"}
+            {birthdays.data ? `${today.length + upcoming.length} upcoming in ${range} days` : "Loading…"}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -97,14 +119,14 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {birthdays.data && birthdays.data.today.length > 0 && (
+      {birthdays.data && today.length > 0 && (
         <section aria-label="Birthdays today">
           <h2 className="mb-2.5 flex items-center gap-2 text-base font-bold text-warn">
             <Cake size={18} />
-            Today — {turnsLabel(birthdays.data.today[0].age)}!
+            Today — {turnsLabel(today[0].age)}!
           </h2>
           <div className="space-y-2">
-            {birthdays.data.today.map((item) => (
+            {today.map((item) => (
               <BirthdayRow key={item.person.id} item={item} />
             ))}
           </div>

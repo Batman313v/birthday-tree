@@ -317,7 +317,9 @@ export function deletePhoto(id: number): void {
 export function photoFilePath(id: number): string | null {
   const person = getPerson(id);
   if (!person?.photo_path) return null;
-  return path.join(config.dataDir, person.photo_path);
+  const p = path.join(config.dataDir, person.photo_path);
+  // A photo row can outlive its file (e.g. a data rebuild); serve as "no photo".
+  return fs.existsSync(p) ? p : null;
 }
 
 /* ---------------------------------- serialization ---------------------------------- */

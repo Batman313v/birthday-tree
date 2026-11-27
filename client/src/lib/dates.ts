@@ -90,6 +90,17 @@ export function formatTime(hhmm: string): string {
   return `${hour12}:${String(m ?? 0).padStart(2, "0")} ${suffix}`;
 }
 
+/** A Date as YYYY-MM-DD in the viewer's own time zone (toISOString() would
+ * shift the date by a day in several time zones). */
+export function localISODate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Today's date, as seen by the viewer (their time zone, not the server's). */
+export function localTodayISO(): string {
+  return localISODate(new Date());
+}
+
 /** "Today" / "Tomorrow" / "in 5 days" */
 export function daysUntilLabel(days: number): string {
   if (days === 0) return "Today";

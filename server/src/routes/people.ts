@@ -23,7 +23,7 @@ import {
   uploadPhoto,
 } from "../people.js";
 import { computeGenerations, lineageToRoot, relationLabel } from "../kin.js";
-import { ageOn, daysUntil, formatBirthDate, nextBirthday, normalizeBirthDate } from "../dates.js";
+import { normalizeBirthDate, nextBirthday, parseBirthDate } from "../dates.js";
 import { parseId, requireAdmin, requireAuth } from "./middleware.js";
 import { db, getSetting } from "../db.js";
 
@@ -293,30 +293,17 @@ export function peopleRouter(): Router {
     });
   });
 
+  // The client computes "today" and "upcoming" in the viewer's own time zone,
+  // so the server only sends candidates: living people with a known month and day.
   router.get("/birthdays", (req: Request, res: Response) => {
-    const days = Math.min(Number(req.query.days ?? 90), 365);
-    const now = new Date();
-    const all = getAllPeople().filter((p) => !p.is_deceased);
-    const items = all
-      .map((p) => {
-        const nb = nextBirthday(p.birth_date, now);
-        if (!nb) return null;
-        const d = daysUntil(now, nb);
-        return {
-          person: toApi(p),
-          daysUntil: d,
-          age: ageOn(p.birth_date, nb),
-          date: nb.toISOString().slice(0, 10),
-          label: formatBirthDate(p.birth_date),
-        };
+    const people = getAllPeople()
+      .filter((p) => !p.is_deceased)
+      .filter((p) => {
+        const { month, day } = parseBirthDate(p.birth_date);
+        return month !== null && day !== null;
       })
-      .filter((x): x is NonNullable<typeof x> => x !== null && x.daysUntil <= days);
-    items.sort((a, b) => a.daysUntil - b.daysUntil || a.person.name.localeCompare(b.person.name));
-    res.json({
-      today: items.filter((i) => i.daysUntil === 0),
-      upcoming: items.filter((i) => i.daysUntil > 0),
-      nextNumber: getNextNumber(),
-    });
+      .map((p) => toApi(p));
+    res.json({ people, nextNumber: getNextNumber() });
   });
 
   /* ---------------------------------- detail ----------------------------------
@@ -343,8 +330,6 @@ export function peopleRouter(): Router {
       childrenOf,
       dedupeSpousePairs(spousesOf),
     );
-    const now = new Date();
-
     const viewerId =
       req.session?.role === "guest" ? req.session.personId : null;
 
@@ -376,18 +361,6 @@ export function peopleRouter(): Router {
         ? relationLabel(viewerId, id, parentsOf, childrenOf, spousesOf, person.name)
         : null,
       lineage,
-      nextBirthday: person.is_deceased
-        ? null
-        : (() => {
-            const nb = nextBirthday(person.birth_date, now);
-            if (!nb) return null;
-            return {
-              date: nb.toISOString().slice(0, 10),
-              daysUntil: daysUntil(now, nb),
-              age: ageOn(person.birth_date, nb),
-              label: formatBirthDate(person.birth_date),
-            };
-          })(),
     });
   });
 

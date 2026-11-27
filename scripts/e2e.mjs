@@ -104,9 +104,9 @@ const emily = byName.get("Emily Harrison");
 }
 
 {
-  const r = await req("/api/people/birthdays?days=365", { cookie: adminCookie });
+  const r = await req("/api/people/birthdays", { cookie: adminCookie });
   check("birthdays nextNumber=29", r.status === 200 && r.json.nextNumber === 29, `got ${r.json?.nextNumber}`);
-  check("birthdays has items", r.json.upcoming.length + r.json.today.length > 0);
+  check("birthdays returns people", r.status === 200 && Array.isArray(r.json.people) && r.json.people.length > 0);
 }
 
 // --- person detail + kinship (admin view: relationToYou null) ---
@@ -278,10 +278,10 @@ let createdId = null;
   check("update keeps joinedFamilyDate", u.json?.joinedFamilyDate === "1995-06-15", `got ${u.json?.joinedFamilyDate}`);
 
   const deceasedDetail = await req(`/api/people/${createdId}`, { cookie: adminCookie });
-  check("deceased detail nextBirthday null", deceasedDetail.json?.nextBirthday === null, JSON.stringify(deceasedDetail.json?.nextBirthday));
+  check("detail no longer ships nextBirthday", !("nextBirthday" in (deceasedDetail.json ?? {})));
 
-  const bdays = await req("/api/people/birthdays?days=365", { cookie: adminCookie });
-  check("deceased excluded from birthdays", !(bdays.json?.today ?? []).some((i) => i.person.id === createdId) && !(bdays.json?.upcoming ?? []).some((i) => i.person.id === createdId));
+  const bdays = await req("/api/people/birthdays", { cookie: adminCookie });
+  check("deceased excluded from birthdays", !(bdays.json?.people ?? []).some((p) => p.id === createdId));
 
   const ics = await req(`/api/ics/all.ics?token=${encodeURIComponent(adminToken)}`, { raw: true });
   check("legal name not leaked into ICS", ics.status === 200 && !ics.text?.includes("Testy McTestface"));
@@ -293,8 +293,8 @@ let createdId = null;
   const u2 = await req(`/api/people/${createdId}`, { method: "PUT", cookie: adminCookie, body: { name: "Test Person II", number: 29, birthDate: "1990-01-01", joinedFamilyDate: null, deceased: false, phone: "+15550000000", address: "1 Main St, Springfield, IL" } });
   check("un-deceased clears deathDate", u2.json?.deceased === false && u2.json?.deathDate === null, JSON.stringify({ d: u2.json?.deceased, dd: u2.json?.deathDate }));
   check("joinedFamilyDate null falls back to birthday", u2.json?.joinedFamilyDate === "1990-01-01", `got ${u2.json?.joinedFamilyDate}`);
-  const aliveDetail = await req(`/api/people/${createdId}`, { cookie: adminCookie });
-  check("alive detail nextBirthday back", aliveDetail.json?.nextBirthday !== null);
+  const aliveBdays = await req("/api/people/birthdays", { cookie: adminCookie });
+  check("alive person back in birthdays", (aliveBdays.json?.people ?? []).some((p) => p.id === createdId));
 
   const np = await req(`/api/people/${createdId}/parents`, { method: "POST", cookie: adminCookie, body: { parentId: ruth.id } });
   check("add parent", np.status === 200, `got ${np.status} ${np.json?.error ?? ""}`);

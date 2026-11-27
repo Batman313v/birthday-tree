@@ -81,7 +81,7 @@ export const api = {
   deletePhoto: (id: number) => request<{ ok: true }>(`/api/people/${id}/photo`, { method: "DELETE" }),
 
   tree: () => request<TreeData>("/api/people/tree"),
-  birthdays: (days = 90) => request<BirthdaysResponse>(`/api/people/birthdays?days=${days}`),
+  birthdays: () => request<BirthdaysResponse>("/api/people/birthdays"),
 
   events: () => request<Event[]>("/api/events"),
   createEvent: (input: EventInput) => request<Event>("/api/events", json("POST", input)),

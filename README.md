@@ -134,6 +134,9 @@ data/     runtime data (gitignored): family.db, photos/
   an in-law or step label (gendered when the first name implies a gender).
   People with no recorded parents appear in generation 1, and a spouse is pulled
   onto their partner's generation row.
+- Birthday countdowns and "birthday is today" are computed client-side in the
+  viewer's own time zone (the server runs on UTC, so a UTC clock would flip a
+  birthday a day early or late for viewers across time zones).
 - Notifications for birthdays and events come through the ICS calendar feed, via
   the phone's own calendar app (native, zero extra battery). Web notifications
   were intentionally not added: background sync is throttled and unavailable on

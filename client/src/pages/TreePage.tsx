@@ -6,6 +6,7 @@ import { api } from "../api/client";
 import { useAuth } from "../state/AuthContext";
 import { Avatar } from "../components/Avatar";
 import { FamilyTree } from "../components/FamilyTree";
+import { nextBirthdayOf } from "../lib/birthday";
 import { formatBirthDate, daysUntilLabel, turnsLabel } from "../lib/dates";
 
 export function TreePage() {
@@ -23,6 +24,8 @@ export function TreePage() {
 
   const data = treeQuery.data;
   const selected = selectedQuery.data;
+  // Next birthday in the viewer's own time zone, not the server's.
+  const selectedNb = selected ? (selected.deceased ? null : nextBirthdayOf(selected.birthDate)) : null;
 
   const match = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,12 +122,12 @@ export function TreePage() {
                 <Cake size={14} className="text-ink-faint" />
                 {formatBirthDate(selected.birthDate)}
               </div>
-              {selected.nextBirthday && (
+              {selectedNb && (
                 <div className="flex items-center gap-2 text-festive">
                   <Cake size={14} />
-                  {selected.nextBirthday.daysUntil === 0
-                    ? `Today — ${turnsLabel(selected.nextBirthday.age)}!`
-                    : `${daysUntilLabel(selected.nextBirthday.daysUntil)} — ${turnsLabel(selected.nextBirthday.age)}`}
+                  {selectedNb.daysUntil === 0
+                    ? `Today — ${turnsLabel(selectedNb.age)}!`
+                    : `${daysUntilLabel(selectedNb.daysUntil)} — ${turnsLabel(selectedNb.age)}`}
                 </div>
               )}
               {selected.relationToYou && (

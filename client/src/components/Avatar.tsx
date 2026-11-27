@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { initials } from "../lib/dates";
 
 const SIZES = {
@@ -18,7 +19,8 @@ export function Avatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  if (photo) {
+  const [broken, setBroken] = useState(false);
+  if (photo && !broken) {
     return (
       <img
         src={photo}
@@ -26,6 +28,9 @@ export function Avatar({
         width={SIZES[size].match(/h-(\d+)/) ? Number(SIZES[size].match(/h-(\d+)/)![1]) : 44}
         className={`shrink-0 rounded-full object-cover ring-1 ring-line ${SIZES[size]} ${className}`}
         loading="lazy"
+        // A photo row can point at a file that no longer exists; show the
+        // initials instead of a broken image.
+        onError={() => setBroken(true)}
       />
     );
   }

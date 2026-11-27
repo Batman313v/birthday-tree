@@ -19,13 +19,6 @@ export interface Person {
   parentCount?: number;
 }
 
-export interface NextBirthday {
-  date: string;
-  daysUntil: number;
-  age: number | null;
-  label: string;
-}
-
 export interface LineageStep {
   person: Person;
   spouses: Person[];
@@ -40,7 +33,6 @@ export interface PersonDetail extends Person {
   generation: number;
   relationToYou: string | null;
   lineage: LineageStep[];
-  nextBirthday: NextBirthday | null;
 }
 
 export interface TreePerson {
@@ -77,8 +69,8 @@ export interface BirthdayItem {
 }
 
 export interface BirthdaysResponse {
-  today: BirthdayItem[];
-  upcoming: BirthdayItem[];
+  /** Living people with a known month and day; "today"/"upcoming" is derived client-side. */
+  people: Person[];
   nextNumber: number;
 }
 

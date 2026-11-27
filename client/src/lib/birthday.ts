@@ -1,4 +1,4 @@
-import { ageOn, daysUntil, nextBirthday } from "./dates";
+import { ageOn, daysUntil, localISODate, nextBirthday } from "./dates";
 
 export interface NextBirthdayInfo {
   daysUntil: number;
@@ -14,6 +14,6 @@ export function nextBirthdayOf(stored: string | null): NextBirthdayInfo | null {
   return {
     daysUntil: daysUntil(now, nb),
     age: ageOn(stored, nb),
-    date: nb.toISOString().slice(0, 10),
+    date: localISODate(nb),
   };
 }

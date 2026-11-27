@@ -6,10 +6,6 @@
 
 export type BirthDate = string | null;
 
-export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 /** True when the stored date begins with a 4-digit year. */
 function hasYear(s: string): boolean {
   return /^\d{4}$/.test(s.split("-")[0] ?? "");

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { Event, EventInput } from "../api/types";
-import { MONTHS, formatTime, joinDateParts, splitDateParts, type DateParts } from "../lib/dates";
+import { MONTHS, formatTime, joinDateParts, localTodayISO, splitDateParts, type DateParts } from "../lib/dates";
 import { useToast } from "../components/Toast";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DateField } from "../components/DateField";
@@ -42,7 +42,7 @@ export function EventsPage() {
     onError: (err) => toast("error", err instanceof ApiError ? err.message : "Could not delete"),
   });
   const list = events.data ?? [];
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localTodayISO();
   const upcoming = list.filter((e) => e.date >= todayIso);
   const past = list.filter((e) => e.date < todayIso).reverse();
   const target = list.find((e) => e.id === deleting);
